@@ -1,0 +1,11 @@
+packages:
+  - .
+minimumReleaseAge: 1440
+verifyDepsBeforeRun: false
+onlyBuiltDependencies:
+  - sharp
+  - esbuild
+allowBuilds:
+  '@google/genai': true
+  esbuild: true
+  protobufjs: true
