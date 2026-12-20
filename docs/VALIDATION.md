@@ -29,4 +29,12 @@ Revisa respuestas ficticias de tecnología, administración y ventas: una respue
 
 ## Estado de la validación
 
+### Comprobaciones reportadas por el propietario el 20 de diciembre de 2026
+
+El propietario confirmó `typecheck`, tests y build correctos en su terminal y un deployment accesible en Vercel. Probó acceso con tres cuentas Google desde dispositivos diferentes, historiales separados, redirección a login al abrir contenido privado en incógnito, rechazo al abrir una práctica desde otro navegador sin acceso, eliminación seguida de «No encontramos esa práctica» y aviso de conexión interrumpida al desconectar la red.
+
+Estas comprobaciones respaldan esos recorridos de interfaz. Ver historiales separados no demuestra por sí solo que todas las operaciones estén aisladas por RLS: siguen pendientes las pruebas REST/RPC, modificación o eliminación con otra cuenta y concurrencia. No se confirmó la recuperación de la conexión, el rechazo de micrófono, el corte máximo de duración ni las cuotas mediante estas pruebas.
+
+Se corrigió la navegación para reconocer sesiones en páginas públicas y redirigir `/login` al panel si existe una sesión válida. «Cerrar sesión» se trasladó a la cabecera para que esté disponible durante la navegación autenticada. Después de desplegar este cambio, comprobar: panel → inicio → Mi espacio, apertura directa de `/login` con sesión, cierre desde inicio y acceso posterior a una URL privada. Debe conservar la sesión durante la navegación y pedir acceso después de cerrarla. «Mi espacio» dentro del panel apunta a la misma página; no inicia una entrevista.
+
 Las verificaciones ejecutadas en el entorno de implementación se documentan en la entrega del agente. La presencia de un test o de esta lista no implica que se haya ejecutado. Google OAuth, cuotas reales, SQL remoto y expiración de Gemini requieren configuración externa y comprobación manual.

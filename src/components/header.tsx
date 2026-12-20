@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { AudioLines, ArrowUpRight } from "lucide-react";
-export function Header({ signedIn = false }: { signedIn?: boolean }) {
+import { getOptionalSession } from "@/lib/session";
+
+export async function Header({ signedIn }: { signedIn?: boolean }) {
+  const authenticated = signedIn ?? Boolean(await getOptionalSession());
   return (
     <header className="site-header">
       <Link href="/" className="brand" aria-label="Ensayo, inicio">
@@ -14,12 +17,19 @@ export function Header({ signedIn = false }: { signedIn?: boolean }) {
           Ver un ejemplo
         </Link>
         <Link
-          href={signedIn ? "/dashboard" : "/login"}
+          href={authenticated ? "/dashboard" : "/login"}
           className="button small outline"
         >
-          {signedIn ? "Mi espacio" : "Entrar con Google"}
+          {authenticated ? "Mi espacio" : "Entrar con Google"}
           <ArrowUpRight size={16} />
         </Link>
+        {authenticated && (
+          <form method="POST" action="/auth/signout">
+            <button type="submit" className="header-signout">
+              Cerrar sesión
+            </button>
+          </form>
+        )}
       </nav>
     </header>
   );

@@ -56,11 +56,6 @@ export default async function Dashboard() {
         </div>
         <div className="section-row">
           <h2>Tus prácticas</h2>
-          <form method="POST" action="/auth/signout">
-            <button className="text-link" type="submit">
-              Cerrar sesión
-            </button>
-          </form>
         </div>
         {error && (
           <p className="error-message">

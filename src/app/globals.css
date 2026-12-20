@@ -121,6 +121,17 @@ p {
   font-size: 14px;
   font-weight: 550;
 }
+.header-signout {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.header-signout:hover {
+  color: var(--blue);
+}
 .button {
   display: inline-flex;
   align-items: center;
@@ -1378,7 +1389,11 @@ textarea::placeholder {
   }
   .site-header {
     width: calc(100% - 40px);
-    height: 78px;
+    min-height: 78px;
+    height: auto;
+    padding-block: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   .brand {
     font-size: 27px;
@@ -1389,6 +1404,11 @@ textarea::placeholder {
   }
   .site-header nav {
     gap: 15px;
+  }
+  .header-signout {
+    max-width: 55px;
+    font-size: 12px;
+    line-height: 1.4;
   }
   .nav-example {
     display: none;

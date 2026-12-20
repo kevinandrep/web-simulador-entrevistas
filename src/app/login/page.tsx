@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canonicalLoginRedirect } from "@/lib/app-origin";
+import { getOptionalSession } from "@/lib/session";
 export default async function Login({
   searchParams,
 }: {
@@ -16,9 +17,10 @@ export default async function Login({
     requestHeaders.get("x-forwarded-host") || requestHeaders.get("host"),
   );
   if (canonical) redirect(canonical);
+  if (await getOptionalSession()) redirect("/dashboard");
   return (
     <>
-      <Header />
+      <Header signedIn={false} />
       <main className="login-layout shell">
         <div className="login-story">
           <span className="eyebrow">Un ensayo antes del gran día</span>
