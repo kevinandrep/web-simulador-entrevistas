@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRACTICE_LIMITS } from "./limits";
 
 export const practiceInput = z.object({
   jobText: z
@@ -104,8 +105,7 @@ export function publicError(message: string): {
 } {
   if (/USER_DAILY_LIMIT|USER_QUOTA_EXHAUSTED/.test(message))
     return {
-      message:
-        "Ya utilizaste tu práctica de hoy. El cupo vuelve a las 00:00 UTC. Puedes explorar el ejemplo.",
+      message: `Alcanzaste el límite de ${PRACTICE_LIMITS.userDaily} prácticas de hoy. El cupo vuelve a las 00:00 UTC. Puedes explorar el ejemplo.`,
       status: 429,
     };
   if (

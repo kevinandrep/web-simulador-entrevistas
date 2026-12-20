@@ -10,7 +10,7 @@ Supabase Auth completa OAuth/OpenID Connect con Google y mantiene la sesión med
 
 ## Cuotas en PostgreSQL
 
-Los contadores no viven en memoria ni en localStorage. Una función transaccional bloquea el registro global del día y reserva el cupo por usuario. Así funcionan los límites entre pestañas y procesos de servidor. Borrar una práctica no reinicia el consumo. La preparación consume el cupo aunque falle la generación para impedir reintentos ilimitados. Un lease global de 200 segundos cubre la credencial de 180 segundos y el tiempo de emisión.
+Los contadores no viven en memoria ni en localStorage. Una función transaccional bloquea el registro global del día y reserva el cupo por usuario: tres preparaciones personales y cinco globales en la configuración de pruebas. Así funcionan los límites entre pestañas y procesos de servidor. Borrar una práctica no reinicia el consumo. La preparación consume el cupo aunque falle la generación para impedir reintentos ilimitados. Un lease global de 330 segundos cubre la credencial de 300 segundos y el tiempo de emisión. `src/lib/limits.ts` centraliza la duración y los textos de la aplicación; una migración adicional actualiza las funciones SQL sin modificar migraciones ya aplicadas ni restablecer contadores.
 
 ## Voz y seguridad
 

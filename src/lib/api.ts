@@ -5,6 +5,7 @@ import { createAdminClient } from "./supabase/admin";
 import { isSupabaseConfigured } from "./supabase/config";
 import { publicError, type Practice } from "./domain";
 import { z } from "zod";
+import { appOrigin } from "./app-origin";
 
 export class ApiError extends Error {
   constructor(
@@ -16,7 +17,7 @@ export class ApiError extends Error {
 }
 export async function authenticated(request: Request) {
   const origin = request.headers.get("origin");
-  const expected = process.env.APP_ORIGIN || new URL(request.url).origin;
+  const expected = appOrigin(request.url);
   if (origin !== expected)
     throw new ApiError("La solicitud debe proceder de esta aplicación.", 403);
   if (!isSupabaseConfigured())

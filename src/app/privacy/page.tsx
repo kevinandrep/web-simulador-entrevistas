@@ -1,4 +1,5 @@
 import { Header } from "@/components/header";
+import { LIVE_DURATION_MINUTES, PRACTICE_LIMITS } from "@/lib/limits";
 export default function Privacy() {
   return (
     <>
@@ -44,8 +45,9 @@ export default function Privacy() {
         </p>
         <h2>Disponibilidad y resultados</h2>
         <p>
-          La demo tiene un cupo de una práctica diaria por usuario, cinco
-          globales al día y tres minutos por conversación. Los contadores se
+          La demo tiene un cupo de {PRACTICE_LIMITS.userDaily} prácticas diarias
+          por usuario, {PRACTICE_LIMITS.globalDaily} globales al día y{" "}
+          {LIVE_DURATION_MINUTES} minutos por conversación. Los contadores se
           reinician a las 00:00 UTC. La disponibilidad también depende de las
           cuotas del proveedor. La retroalimentación puede contener errores y no
           mide tu personalidad ni predice contrataciones.

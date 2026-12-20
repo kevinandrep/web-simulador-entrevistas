@@ -2,12 +2,20 @@ import Link from "next/link";
 import { Header } from "@/components/header";
 import { GoogleLogin } from "@/components/google-login";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { canonicalLoginRedirect } from "@/lib/app-origin";
 export default async function Login({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const requestHeaders = await headers();
+  const canonical = canonicalLoginRedirect(
+    requestHeaders.get("x-forwarded-host") || requestHeaders.get("host"),
+  );
+  if (canonical) redirect(canonical);
   return (
     <>
       <Header />

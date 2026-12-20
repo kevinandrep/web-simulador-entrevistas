@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Header } from "@/components/header";
+import { LIVE_DURATION_MINUTES } from "@/lib/limits";
 export default function Home() {
   return (
     <>
@@ -72,7 +73,9 @@ export default function Home() {
                   <span className="eyebrow">Tu sala de práctica</span>
                   <h2>Entrevista de ejemplo</h2>
                 </div>
-                <span className="preview-time">03:00</span>
+                <span className="preview-time">
+                  {String(LIVE_DURATION_MINUTES).padStart(2, "0")}:00
+                </span>
               </div>
               <div className="voice-orbit">
                 <div className="orbit-one" />
@@ -161,7 +164,7 @@ export default function Home() {
           <div className="section-intro">
             <span className="eyebrow">De la idea a la respuesta</span>
             <h2>
-              Tres minutos pueden
+              {LIVE_DURATION_MINUTES} minutos pueden
               <br />
               darte otra perspectiva.
             </h2>

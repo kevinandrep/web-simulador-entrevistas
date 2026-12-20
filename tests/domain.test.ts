@@ -78,6 +78,9 @@ describe("Feedback evidence", () => {
 describe("Public error handling", () => {
   it("matches actual database quota errors", () => {
     expect(publicError("USER_QUOTA_EXHAUSTED").status).toBe(429);
+    expect(publicError("USER_QUOTA_EXHAUSTED").message).toContain(
+      "3 prácticas",
+    );
     expect(publicError("GLOBAL_QUOTA_EXHAUSTED").status).toBe(429);
     expect(publicError("LIVE_BUSY").status).toBe(409);
   });

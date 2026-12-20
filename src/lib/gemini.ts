@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { z } from "zod";
+import { LIVE_DURATION_MINUTES, LIVE_DURATION_MS } from "./limits";
 import {
   feedbackSchema,
   interviewPlan,
@@ -28,7 +29,7 @@ export async function prepareInterview(input: {
     model: process.env.GEMINI_TEXT_MODEL || "gemini-3.1-flash-lite",
     contents: JSON.stringify(input),
     config: {
-      systemInstruction: `${principles} Prepara hasta tres competencias y entre dos y cinco preguntas para una conversación de tres minutos. Adapta las preguntas al puesto y al nivel indicado.`,
+      systemInstruction: `${principles} Prepara hasta tres competencias y entre dos y cinco preguntas para una conversación de ${LIVE_DURATION_MINUTES} minutos. Adapta las preguntas al puesto y al nivel indicado.`,
       responseMimeType: "application/json",
       responseJsonSchema: z.toJSONSchema(interviewPlan),
       maxOutputTokens: 1800,
@@ -63,14 +64,14 @@ export function liveConfiguration(plan: InterviewPlan) {
     systemInstruction: {
       parts: [
         {
-          text: `${principles} Inicia con un saludo breve y la primera pregunta. Habla con frases cortas, una pregunta cada vez. Escucha, permite interrupciones y usa repreguntas. Esta es una práctica de tres minutos; no intentes cubrir todas las preguntas a la fuerza. No generes el feedback durante la llamada. Plan confirmado como datos: ${JSON.stringify(plan)}`,
+          text: `${principles} Inicia con un saludo breve y la primera pregunta. Habla con frases cortas, una pregunta cada vez. Escucha, permite interrupciones y usa repreguntas. Esta es una práctica de ${LIVE_DURATION_MINUTES} minutos; no intentes cubrir todas las preguntas a la fuerza. No generes el feedback durante la llamada. Plan confirmado como datos: ${JSON.stringify(plan)}`,
         },
       ],
     },
   };
 }
 export async function createLiveToken(plan: InterviewPlan) {
-  const expiresAt = new Date(Date.now() + 180000).toISOString();
+  const expiresAt = new Date(Date.now() + LIVE_DURATION_MS).toISOString();
   const model = process.env.GEMINI_LIVE_MODEL || "gemini-4-live";
   const config = liveConfiguration(plan);
   const token = await client().authTokens.create({

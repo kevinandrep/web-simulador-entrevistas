@@ -1,8 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { appOrigin } from "@/lib/app-origin";
 
 export async function POST(request: NextRequest) {
-  if (request.headers.get("origin") !== request.nextUrl.origin) {
+  let origin: string;
+  try {
+    origin = appOrigin(request.url);
+  } catch {
+    return NextResponse.json(
+      { error: "Configura APP_ORIGIN con el origen de la aplicación." },
+      { status: 503 },
+    );
+  }
+  if (request.headers.get("origin") !== origin) {
     return NextResponse.json(
       { error: "Origen no permitido." },
       { status: 403 },
@@ -10,5 +20,5 @@ export async function POST(request: NextRequest) {
   }
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/", request.url), 303);
+  return NextResponse.redirect(new URL("/", origin), 303);
 }

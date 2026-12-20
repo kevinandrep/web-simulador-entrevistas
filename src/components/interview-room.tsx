@@ -12,6 +12,7 @@ import {
 import { LiveInterview } from "@/lib/live";
 import type { Practice, Transcript, Feedback } from "@/lib/domain";
 import { FeedbackView } from "./feedback";
+import { LIVE_DURATION_MINUTES, PRACTICE_LIMITS } from "@/lib/limits";
 export function InterviewRoom({ practice }: { practice: Practice }) {
   const [status, setStatus] = useState<Practice["status"]>(
     practice.status === "live" ? "interrupted" : practice.status,
@@ -26,7 +27,9 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Preparado para escucharte");
-  const [remaining, setRemaining] = useState(180);
+  const [remaining, setRemaining] = useState<number>(
+    PRACTICE_LIMITS.liveSeconds,
+  );
   const [muted, setMuted] = useState(false);
   const live = useRef<LiveInterview | null>(null);
   const mounted = useRef(true);
@@ -136,7 +139,8 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
           <span className="eyebrow">Tu sala de práctica</span>
           <h1>{practice.plan?.title || "Preparación incompleta"}</h1>
           <p>
-            Situaciones ficticias · Feedback cualitativo · Hasta tres minutos
+            Situaciones ficticias · Feedback cualitativo · Hasta{" "}
+            {LIVE_DURATION_MINUTES} minutos
           </p>
         </div>
         <span className="pill">

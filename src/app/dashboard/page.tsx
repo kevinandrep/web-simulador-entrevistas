@@ -4,6 +4,7 @@ import { Header } from "@/components/header";
 import { requireSession } from "@/lib/session";
 import { DeletePractice } from "@/components/practice-actions";
 import type { Practice } from "@/lib/domain";
+import { LIVE_DURATION_MINUTES, PRACTICE_LIMITS } from "@/lib/limits";
 const statuses: Record<string, string> = {
   draft: "Por revisar",
   ready: "Lista para comenzar",
@@ -40,10 +41,12 @@ export default async function Dashboard() {
         <div className="dashboard-info">
           <AudioLines />
           <div>
-            <strong>Una conversación de hasta tres minutos</strong>
+            <strong>
+              Una conversación de hasta {LIVE_DURATION_MINUTES} minutos
+            </strong>
             <p>
-              Un cupo diario por persona · Cinco globales · Reinicio a las 00:00
-              UTC
+              {PRACTICE_LIMITS.userDaily} prácticas diarias por persona ·{" "}
+              {PRACTICE_LIMITS.globalDaily} globales · Reinicio a las 00:00 UTC
             </p>
           </div>
           <Link href="/example">

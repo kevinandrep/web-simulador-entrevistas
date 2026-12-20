@@ -1,6 +1,7 @@
 -- Execute with a postgres/admin connection against an ISOLATED test project.
 -- Example: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security.sql
 -- This test creates fictitious auth users, switches roles and rolls back every change.
+-- Apply every migration, including 202612190001_testing_limits.sql, first.
 -- It has not been executed automatically. Never run against a project serving users.
 begin;
 
@@ -75,11 +76,13 @@ select pg_temp.expect_error($q$select public.reserve_practice(repeat('Fictional 
 select set_config('test.deleted_practice',public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["SQL"]')::text,true);
 delete from public.practices where id=current_setting('test.deleted_practice')::uuid;
 select pg_temp.assert_true(not exists(select 1 from public.practices where id=current_setting('test.deleted_practice')::uuid),'Owner can delete own draft');
+select public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["SQL"]');
+select public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["SQL"]');
 select pg_temp.expect_error($q$select public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["SQL"]')$q$,'USER_QUOTA_EXHAUSTED');
 
 reset role;
-select pg_temp.assert_true((select count=1 from public.daily_usage where user_id='10000000-0000-4000-8000-000000000001' and usage_day=(now() at time zone 'UTC')::date),'Deleting a practice does not refund the user quota');
-select pg_temp.assert_true((select count=1 from public.global_usage where usage_day=(now() at time zone 'UTC')::date),'Invalid attempts do not consume global quota');
+select pg_temp.assert_true((select count=3 from public.daily_usage where user_id='10000000-0000-4000-8000-000000000001' and usage_day=(now() at time zone 'UTC')::date),'Three reservations are allowed; deletion does not refund the user quota');
+select pg_temp.assert_true((select count=3 from public.global_usage where usage_day=(now() at time zone 'UTC')::date),'Invalid attempts do not consume global quota');
 select pg_temp.assert_true(exists(select 1 from public.practices where id='20000000-0000-4000-8000-000000000002'),'Other fixture survived attempted deletion');
 
 set local role authenticated;
@@ -107,6 +110,7 @@ select pg_temp.expect_error($q$select public.confirm_practice(current_setting('t
 select pg_temp.expect_error($q$select public.reserve_live(current_setting('test.live_practice')::uuid)$q$,'LIVE_ALREADY_STARTED_OR_NOT_READY');
 reset role;
 select pg_temp.assert_true((select expires_at>now() from public.live_lease where singleton),'Early release preserves the provider credential lease');
+select pg_temp.assert_true((select expires_at=now()+interval '330 seconds' from public.live_lease where singleton),'Lease covers a five-minute token with thirty seconds of margin');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
@@ -116,15 +120,6 @@ update public.practices set plan='{"title":"Waiting fixture"}',status='ready' wh
 set local role authenticated;
 select pg_temp.expect_error($q$select public.reserve_live(current_setting('test.waiting_practice')::uuid)$q$,'LIVE_BUSY');
 
-do $$
-declare n integer;
-begin
-  for n in 4..5 loop
-    perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-'||lpad(n::text,12,'0'),true);
-    perform public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["Communication"]');
-  end loop;
-end;
-$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
 select pg_temp.expect_error($q$select public.reserve_practice(repeat('Fictional public job description. ',3),'basic','["Communication"]')$q$,'GLOBAL_QUOTA_EXHAUSTED');
 reset role;

@@ -1,5 +1,24 @@
 # Estado de implementación y comprobaciones
 
+## Estado actual para Vercel: 19 de diciembre de 2026
+
+Esta sección actualiza los pendientes y resultados históricos descritos más abajo.
+
+La demo admite cualquier cuenta de Google que pueda autorizar la aplicación; no hay una lista de correos invitados. Conserva tres preparaciones por usuario al día UTC, cinco globales y una conversación simultánea de hasta cinco minutos. El propietario confirmó que aplicó la migración adicional y completó una conversación de aproximadamente cuatro minutos y medio. Es evidencia del recorrido normal reportada por el propietario, no una comprobación independiente del aislamiento o de los rechazos por cuota.
+
+La preparación para Vercel incluye Node.js 24, pnpm 11.8.0, instalación con lockfile congelado y comprobaciones de entorno, tipos y tests antes del build. Se configuraron hasta 60 segundos para las operaciones de IA del servidor; el audio usa una conexión directa del navegador a Gemini. El login redirige al origen canónico antes de iniciar PKCE para mantener las cookies en el mismo dominio del callback.
+
+Resultados comprobados durante esta preparación:
+
+- `pnpm typecheck` y `pnpm verify:env` terminaron correctamente. La validación de entorno no imprime claves ni realiza llamadas a Gemini; comprueba presencia y formato, no facturación, cuotas ni validez remota.
+- La instalación offline con lockfile congelado y sin scripts terminó correctamente.
+- Pasaron 24 pruebas con Vitest: ocho de dominio, tres de tiempo y micrófono, una de restricciones del token, seis del origen canónico y seis de configuración de despliegue. Las llamadas Gemini están simuladas y no consumieron cuota real.
+- Las pruebas usaron una configuración temporal ignorada para evitar los subprocesos bloqueados por este entorno. La configuración normal del proyecto se conserva.
+- El build compiló el código, pero la fase posterior de TypeScript fue bloqueada con `spawn EPERM`. El build de producción sigue pendiente de completarse en la terminal del propietario o en Vercel.
+- No se ejecutaron pruebas SQL remotas, pruebas de navegador ni comprobaciones con dos cuentas durante esta preparación.
+
+Queda completar `pnpm test` y `pnpm build` sin estas restricciones, seguir `DEPLOYMENT.md`, verificar el callback HTTPS y probar aislamiento con dos cuentas. La configuración local de Google, Supabase y Gemini ya fue completada por el propietario; los pendientes históricos que afirmaban que faltaban credenciales quedan sustituidos por esta actualización. No se creó un deployment externo ni se activó facturación durante este trabajo.
+
 ## Implementado
 
 Aplicación Next.js, ejemplo público sin IA, Google mediante Supabase Auth, preparación editable de competencias, entrevista de voz continua, controles de micrófono, transcripción, feedback cualitativo, historial y eliminación. Migración PostgreSQL con RLS, reservas diarias atómicas, lease global y procesamiento de feedback idempotente. Pruebas de dominio, recorridos públicos de Playwright y pruebas SQL de seguridad.
@@ -27,3 +46,11 @@ El entorno bloqueó las descargas de paquetes. Para ejecutar las comprobaciones 
 6. Revisar visualmente escritorio y móvil, y completar los escenarios de `VALIDATION.md` antes de publicar.
 
 La implementación de los conectores no constituye evidencia de que los servicios externos estén configurados o de que su uso gratuito esté disponible para una cuenta concreta.
+
+## Ampliación de límites para pruebas: 19 de diciembre de 2026
+
+Se cambió la configuración a tres preparaciones diarias por usuario y hasta cinco minutos de voz por práctica. Se mantienen cinco preparaciones globales al día y una conversación simultánea. Frontend, temporizador, instrucciones y token usan `src/lib/limits.ts`; la nueva migración `202612190001_testing_limits.sql` actualiza la cuota personal y extiende el lease global a 330 segundos. No elimina entrevistas ni reinicia el consumo anterior.
+
+`pnpm typecheck` terminó correctamente. Pasaron doce pruebas con Vitest: ocho de dominio, una de restricciones del token y tres de tiempo/cierre de micrófono. Las llamadas Gemini de la prueba del token están simuladas; no se consumió cuota real. El comando normal `pnpm test` quedó bloqueado por `spawn EPERM` al cargar esbuild. Para ejecutar la suite se utilizó una configuración temporal ignorada: loader nativo, transformación con TypeScript, threads y `preserveSymlinks`, evitando los subprocesos opcionales que bloquea el entorno. No se modificó la configuración normal del proyecto para esa restricción local.
+
+Las pruebas SQL se actualizaron para permitir las tres primeras reservas personales, rechazar la cuarta, conservar consumo tras borrar una práctica, respetar cinco globales y mantener el lease de 330 segundos. No se ejecutaron contra una base de datos remota. La migración adicional debe aplicarse en el SQL Editor de Supabase antes de probar los nuevos límites; la modificación local de archivos no cambia el proyecto alojado.

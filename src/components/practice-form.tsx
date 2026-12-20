@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { scenarios } from "@/lib/examples";
+import { LIVE_DURATION_MINUTES } from "@/lib/limits";
 const choices = [
   "Comunicación",
   "Trabajo en equipo",
@@ -212,8 +213,8 @@ export function PracticeForm() {
           Un foco claro.
         </h3>
         <p>
-          En tres minutos no necesitas contarlo todo. Concéntrate en explicar
-          cómo piensas y cómo abordarías la situación.
+          En {LIVE_DURATION_MINUTES} minutos no necesitas contarlo todo.
+          Concéntrate en explicar cómo piensas y cómo abordarías la situación.
         </p>
         <ul>
           <li>

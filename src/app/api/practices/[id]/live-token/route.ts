@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticated, failure, owned, ApiError } from "@/lib/api";
 import { interviewPlan } from "@/lib/domain";
 import { createLiveToken } from "@/lib/gemini";
+export const maxDuration = 60;
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },

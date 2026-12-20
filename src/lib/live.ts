@@ -1,4 +1,5 @@
 import type { Transcript } from "./domain";
+import { LIVE_DURATION_MS } from "./limits";
 
 type Credential = {
   token: string;
@@ -98,7 +99,7 @@ export class LiveInterview {
       });
     };
     const remaining = Math.min(
-      180000,
+      LIVE_DURATION_MS,
       new Date(credential.expiresAt).getTime() - Date.now(),
     );
     this.timer = setTimeout(() => this.stop(), Math.max(0, remaining));

@@ -3,6 +3,7 @@ import { authenticated, failure, readBody, ApiError } from "@/lib/api";
 import { practiceInput } from "@/lib/domain";
 import { prepareInterview } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
+export const maxDuration = 60;
 export async function POST(request: Request) {
   try {
     const { db, user } = await authenticated(request);
