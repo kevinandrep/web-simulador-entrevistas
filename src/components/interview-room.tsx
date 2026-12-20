@@ -9,7 +9,9 @@ import {
   MicOff,
   Square,
 } from "lucide-react";
-import { LiveInterview } from "@/lib/live";
+import { LiveInterview, type Credential } from "@/lib/live";
+import { clientRequest, ClientRequestError } from "@/lib/client-request";
+import { hasEnoughEvidence } from "@/lib/domain";
 import type { Practice, Transcript, Feedback } from "@/lib/domain";
 import { FeedbackView } from "./feedback";
 import { LIVE_DURATION_MINUTES, PRACTICE_LIMITS } from "@/lib/limits";
@@ -31,8 +33,31 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
     PRACTICE_LIMITS.liveSeconds,
   );
   const [muted, setMuted] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [pendingSave, setPendingSave] = useState(false);
   const live = useRef<LiveInterview | null>(null);
   const mounted = useRef(true);
+  const finishing = useRef(false);
+  const deadline = useRef(0);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  useEffect(() => {
+    if (status !== "live" && !pendingSave) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [status, pendingSave]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -43,66 +68,101 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
   useEffect(() => {
     if (status !== "live") return;
     const timer = setInterval(
-      () => setRemaining((prev) => Math.max(0, prev - 1)),
+      () =>
+        setRemaining(
+          Math.max(0, Math.floor((deadline.current - Date.now()) / 1000)),
+        ),
       1000,
     );
     return () => clearInterval(timer);
   }, [status]);
-  async function request(path: string, body?: unknown, method = "POST") {
-    const response = await fetch(`/api/practices/${practice.id}${path}`, {
+  function request<T>(path: string, body?: unknown, method = "POST") {
+    return clientRequest<T>(
+      `/api/practices/${practice.id}${path}`,
+      body,
       method,
-      headers: { "Content-Type": "application/json" },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    return data;
+    );
   }
   async function finish(items: Transcript, reason?: string) {
-    if (!mounted.current) return;
+    if (!mounted.current || finishing.current) return;
     setStatus("interrupted");
-    setBusy(true);
+    setConnection("Conversación finalizada · Micrófono apagado");
     setTranscript(items);
-    if (reason) setError(reason);
+    setPendingSave(true);
+    setError(reason || "");
+    if (navigator.onLine === false) {
+      setBusy(false);
+      return;
+    }
+    finishing.current = true;
+    setBusy(true);
     try {
-      const result = await request("/finish", { transcript: items });
+      const result = await request<{ feedback: Feedback }>("/finish", {
+        transcript: items,
+      });
       if (mounted.current) {
+        setPendingSave(false);
+        setError("");
         setFeedback(result.feedback);
         setStatus("completed");
       }
     } catch (error) {
+      if (
+        mounted.current &&
+        error instanceof ClientRequestError &&
+        error.status === 422
+      )
+        setPendingSave(false);
       if (mounted.current)
         setError(
-          error instanceof Error
-            ? error.message
-            : "No se pudo generar el feedback.",
+          (reason ? `${reason} ` : "") +
+            (error instanceof Error
+              ? error.message
+              : "No se pudo generar el feedback."),
         );
     } finally {
+      finishing.current = false;
       if (mounted.current) setBusy(false);
     }
   }
   async function start() {
+    if (busy) return;
     setBusy(true);
     setError("");
-    let connected = false;
+    let issued = false;
+    let ended = false;
     const room = new LiveInterview({
       onTranscript: setTranscript,
       onState: setConnection,
       onEnd: (items, reason) => {
-        if (connected) void finish(items, reason);
+        ended = true;
+        if (issued) void finish(items, reason);
       },
     });
     live.current = room;
     try {
       await room.requestMicrophone();
+      if (!mounted.current) {
+        room.stop();
+        return;
+      }
       if (status === "draft") {
         await request("", { competencies }, "PATCH");
         setStatus("ready");
       }
-      const credential = await request("/live-token");
-      connected = true;
+      if (!mounted.current) {
+        room.stop();
+        return;
+      }
+      const credential = await request<Credential>("/live-token");
+      issued = true;
+      if (!mounted.current) {
+        room.stop();
+        return;
+      }
       await room.connect(credential);
-      if (mounted.current) {
+      if (mounted.current && !ended) {
+        deadline.current = new Date(credential.expiresAt).getTime();
         setStatus("live");
         setRemaining(
           Math.max(
@@ -114,15 +174,20 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
         );
       }
     } catch (error) {
-      connected = false;
-      room.stop();
-      setError(
+      const message =
         error instanceof Error
           ? error.message
-          : "No pudimos abrir el micrófono.",
-      );
+          : "No pudimos iniciar la entrevista.";
+      if (issued) room.stop(message);
+      else {
+        room.stop();
+        if (mounted.current) {
+          setConnection("Listo para volver a intentarlo · Micrófono apagado");
+          setError(message);
+        }
+      }
     } finally {
-      if (mounted.current) setBusy(false);
+      if (mounted.current && (!issued || !ended)) setBusy(false);
     }
   }
   const minutes = `${Math.floor(remaining / 60)
@@ -153,8 +218,29 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
       </div>
       {error && (
         <div className="error-message" role="alert">
-          {error}
+          <p>{error}</p>
+          <div className="recovery-actions">
+            <Link href="/dashboard">Ver mis prácticas</Link>
+            <Link href="/example">Explorar el ejemplo sin IA</Link>
+          </div>
         </div>
+      )}
+      {!online && (
+        <p className="notice-text" role="status">
+          Estás sin conexión. Recupera internet para continuar. Una llamada
+          interrumpida no se reconecta automáticamente.
+        </p>
+      )}
+      {pendingSave && !busy && (
+        <p className="notice-text" role="status">
+          No hemos confirmado que las respuestas estén guardadas. Conserva esta
+          pestaña abierta; al recuperar internet pulsa{" "}
+          {hasEnoughEvidence(transcript)
+            ? "Reintentar feedback"
+            : "Guardar transcripción"}
+          . Si sales o recargas, las respuestas que no llegaron al servidor se
+          perderán.
+        </p>
       )}
       {feedback ? (
         <FeedbackView feedback={feedback} />
@@ -162,7 +248,7 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
         <div className="room-layout">
           <section className="room-main">
             <div className="room-meta">
-              <span className="status-label">
+              <span className="status-label" role="status">
                 <span className="tiny-dot" />
                 {connection}
               </span>
@@ -187,14 +273,16 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
             <p>
               {status === "live"
                 ? "Puedes interrumpir, pedir una aclaración o pensar antes de responder."
-                : "Activa tu micrófono cuando estés listo. Practica sin compartir información personal."}
+                : status === "interrupted"
+                  ? "La llamada está cerrada. Puedes guardar las respuestas disponibles o volver a tus prácticas."
+                  : "Activa tu micrófono cuando estés listo. Practica sin compartir información personal."}
             </p>
             <div className="room-controls">
               {status === "draft" || status === "ready" ? (
                 <button
                   className="button primary"
                   onClick={start}
-                  disabled={busy || !practice.plan}
+                  disabled={busy || !online || !practice.plan}
                 >
                   <Mic size={18} />
                   {busy ? "Preparando la conexión…" : "Comenzar entrevista"}
@@ -203,6 +291,7 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
                 <>
                   <button
                     className={`button outline ${muted ? "muted-button" : ""}`}
+                    aria-pressed={muted}
                     onClick={() =>
                       setMuted(live.current?.toggleMute() || false)
                     }
@@ -218,18 +307,22 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
                     Finalizar
                   </button>
                 </>
-              ) : (
+              ) : hasEnoughEvidence(transcript) || pendingSave || busy ? (
                 <button
                   className="button outline"
-                  disabled={busy}
+                  disabled={busy || !online}
                   onClick={() => void finish(transcript)}
                 >
                   {busy
                     ? "Preparando feedback…"
-                    : transcript.length
+                    : hasEnoughEvidence(transcript)
                       ? "Reintentar feedback"
-                      : "Cerrar práctica interrumpida"}
+                      : "Guardar transcripción"}
                 </button>
+              ) : (
+                <Link href="/dashboard" className="button outline">
+                  Volver a mis prácticas
+                </Link>
               )}
             </div>
             <p className="fine-print">
@@ -243,7 +336,7 @@ export function InterviewRoom({ practice }: { practice: Practice }) {
               {competencies.map((item, index) => (
                 <li key={index}>
                   <Check size={16} />
-                  {status === "draft" ? (
+                  {status === "draft" && !busy ? (
                     <input
                       aria-label={`Competencia ${index + 1}`}
                       maxLength={100}

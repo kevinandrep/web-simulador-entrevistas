@@ -1,7 +1,8 @@
 import type { Transcript } from "./domain";
 import { LIVE_DURATION_MS } from "./limits";
+import { microphoneError } from "./media-errors";
 
-type Credential = {
+export type Credential = {
   token: string;
   expiresAt: string;
   model: string;
@@ -24,6 +25,13 @@ export class LiveInterview {
   private nextPlay = 0;
   private transcript: Transcript = [];
   private timer?: ReturnType<typeof setTimeout>;
+  private setupTimer?: ReturnType<typeof setTimeout>;
+  private resolveReady?: () => void;
+  private rejectReady?: (error: Error) => void;
+  private offline = () =>
+    this.stop(
+      "Se perdió la conexión. La llamada terminó; recupera internet para guardar las respuestas disponibles sin cerrar esta pestaña.",
+    );
   private ended = false;
   private muted = false;
   private started = false;
@@ -34,26 +42,66 @@ export class LiveInterview {
       throw new Error(
         "Este navegador no admite la entrevista de voz. Usa Chrome o Edge actualizado con HTTPS o localhost.",
       );
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-      video: false,
-    });
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: false,
+      });
+    } catch (error) {
+      throw new Error(microphoneError(error));
+    }
     if (this.ended) this.stream.getTracks().forEach((track) => track.stop());
   }
   async connect(credential: Credential) {
-    if (!this.stream || this.ended)
+    const stream = this.stream;
+    if (!stream || this.ended)
       throw new Error("El micrófono no está disponible.");
+    this.handlers.onState("Conectando con el entrevistador…");
+    return new Promise<void>((resolve, reject) => {
+      this.resolveReady = resolve;
+      this.rejectReady = reject;
+      window.addEventListener("offline", this.offline);
+      if (navigator.onLine === false) {
+        this.offline();
+        return;
+      }
+      const remaining = Math.min(
+        LIVE_DURATION_MS,
+        new Date(credential.expiresAt).getTime() - Date.now(),
+      );
+      if (!Number.isFinite(remaining) || remaining <= 0) {
+        this.stop(
+          "La conexión de esta práctica ya caducó. Vuelve a tus prácticas para continuar.",
+        );
+        return;
+      }
+      this.timer = setTimeout(() => this.stop(), remaining);
+      this.setupTimer = setTimeout(
+        () =>
+          this.stop(
+            "El entrevistador no respondió a tiempo. La llamada se cerró y el micrófono está apagado. Vuelve a tus prácticas; la conexión de esta práctica no se puede reutilizar.",
+          ),
+        20000,
+      );
+      void this.open(credential, stream).catch(() =>
+        this.stop(
+          "No pudimos iniciar el audio. Comprueba la conexión y usa un navegador actualizado con permisos de micrófono y sonido.",
+        ),
+      );
+    });
+  }
+  private async open(credential: Credential, stream: MediaStream) {
     this.input = new AudioContext({ sampleRate: 16000 });
     this.output = new AudioContext({ sampleRate: 24000 });
     await Promise.all([this.input.resume(), this.output.resume()]);
     await this.input.audioWorklet.addModule("/audio/pcm-processor.js");
     if (this.ended) return;
     this.worklet = new AudioWorkletNode(this.input, "pcm-recorder");
-    this.input.createMediaStreamSource(this.stream).connect(this.worklet);
+    this.input.createMediaStreamSource(stream).connect(this.worklet);
     this.worklet.connect(this.input.destination);
     this.socket = new WebSocket(
       `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(credential.token)}`,
@@ -78,7 +126,7 @@ export class LiveInterview {
     this.socket.onclose = () => {
       if (!this.ended)
         this.stop(
-          "La conexión se interrumpió. Guardaremos las respuestas disponibles.",
+          "La conexión se interrumpió. La llamada se cerró; intentaremos guardar las respuestas disponibles.",
         );
     };
     this.worklet.port.onmessage = (event) => {
@@ -98,11 +146,6 @@ export class LiveInterview {
         },
       });
     };
-    const remaining = Math.min(
-      LIVE_DURATION_MS,
-      new Date(credential.expiresAt).getTime() - Date.now(),
-    );
-    this.timer = setTimeout(() => this.stop(), Math.max(0, remaining));
   }
   private send(value: unknown) {
     if (this.socket?.readyState === WebSocket.OPEN)
@@ -126,6 +169,7 @@ export class LiveInterview {
     try {
       if (this.ended) return;
       const data = JSON.parse(typeof raw === "string" ? raw : await raw.text());
+      if (this.ended) return;
       if (data.error) {
         this.stop(
           "El proveedor no pudo iniciar la sesión. Comprueba el modelo y la cuota gratuita.",
@@ -133,7 +177,11 @@ export class LiveInterview {
         return;
       }
       if (data.setupComplete) {
+        clearTimeout(this.setupTimer);
         this.started = true;
+        this.resolveReady?.();
+        this.resolveReady = undefined;
+        this.rejectReady = undefined;
         this.handlers.onState("Escuchando");
         this.send({
           clientContent: {
@@ -216,12 +264,19 @@ export class LiveInterview {
     if (this.ended) return;
     this.ended = true;
     clearTimeout(this.timer);
+    clearTimeout(this.setupTimer);
+    window.removeEventListener("offline", this.offline);
     this.clearAudio();
     this.stream?.getTracks().forEach((track) => track.stop());
     this.worklet?.disconnect();
     this.socket?.close();
     if (this.input?.state !== "closed") void this.input?.close();
     if (this.output?.state !== "closed") void this.output?.close();
+    this.rejectReady?.(
+      new Error(error || "La conexión terminó antes de comenzar."),
+    );
+    this.resolveReady = undefined;
+    this.rejectReady = undefined;
     this.handlers.onEnd(
       this.transcript.map((item) => ({ ...item })),
       error,

@@ -89,4 +89,13 @@ describe("Public error handling", () => {
       "secret-value",
     );
   });
+  it("distinguishes the shared daily limit from the provider quota", () => {
+    const shared = publicError("GLOBAL_QUOTA_EXHAUSTED");
+    expect(shared.message).toContain("5 prácticas");
+    expect(shared.message).toContain("00:00 UTC");
+    const provider = publicError("RESOURCE_EXHAUSTED 429");
+    expect(provider.status).toBe(429);
+    expect(provider.message).toContain("proveedor de IA");
+    expect(provider.message).not.toContain("00:00 UTC");
+  });
 });

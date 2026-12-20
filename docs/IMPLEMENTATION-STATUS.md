@@ -1,5 +1,11 @@
 # Estado de implementación y comprobaciones
 
+## Mejoras de experiencia: 20 de diciembre de 2026
+
+Se implementaron mensajes recuperables de micrófono y solicitudes, cierre de llamadas al perder conexión, un límite de veinte segundos para completar la conexión y recuperación manual del feedback desde la misma pestaña. Se mantienen cuotas, modelos, esquema y token de un solo uso. Se ajustaron controles y textos para pantallas pequeñas. Los escenarios y límites de recuperación están documentados en `VALIDATION.md`.
+
+TypeScript y 41 pruebas unitarias pasaron. Las pruebas usan la configuración temporal ignorada para evitar los subprocesos restringidos de este entorno; no llaman a Gemini. El build compiló correctamente, pero su fase posterior de TypeScript quedó bloqueada con `spawn EPERM`. Playwright también se intentó y quedó bloqueado por ese error. El build completo, el diseño móvil y los escenarios de voz reales siguen pendientes de comprobación fuera de este entorno. Esta etapa todavía no fue publicada desde este entorno.
+
 ## Estado actual para Vercel: 19 de diciembre de 2026
 
 Esta sección actualiza los pendientes y resultados históricos descritos más abajo.

@@ -108,21 +108,22 @@ export function publicError(message: string): {
       message: `Alcanzaste el límite de ${PRACTICE_LIMITS.userDaily} prácticas de hoy. El cupo vuelve a las 00:00 UTC. Puedes explorar el ejemplo.`,
       status: 429,
     };
-  if (
-    /GLOBAL_DAILY_LIMIT|GLOBAL_QUOTA_EXHAUSTED|RESOURCE_EXHAUSTED|429/.test(
-      message,
-    )
-  )
+  if (/GLOBAL_DAILY_LIMIT|GLOBAL_QUOTA_EXHAUSTED/.test(message))
     return {
-      message:
-        "Se agotó el cupo gratuito. La entrevista de ejemplo sigue disponible.",
+      message: `Se alcanzó el límite compartido de ${PRACTICE_LIMITS.globalDaily} prácticas de hoy. Vuelve a las 00:00 UTC. La entrevista de ejemplo sigue disponible.`,
       status: 429,
     };
   if (/LIVE_BUSY/.test(message))
     return {
       message:
-        "Hay otra entrevista en curso. Inténtalo dentro de unos minutos.",
+        "Hay otra entrevista en curso o su reserva sigue activa. Espera unos minutos y vuelve a comenzar; tu micrófono se libera mientras esperas.",
       status: 409,
+    };
+  if (/RESOURCE_EXHAUSTED|429/.test(message))
+    return {
+      message:
+        "El proveedor de IA no tiene cuota disponible ahora. Inténtalo más tarde o explora el ejemplo sin IA.",
+      status: 429,
     };
   if (/FEEDBACK_BUSY/.test(message))
     return {

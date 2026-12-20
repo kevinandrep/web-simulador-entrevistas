@@ -29,6 +29,27 @@ Revisa respuestas ficticias de tecnología, administración y ventas: una respue
 
 ## Estado de la validación
 
+### Manejo de fallos y móvil: 20 de diciembre de 2026
+
+Se añadieron instrucciones específicas para micrófono bloqueado, ausente u ocupado; espera máxima de veinte segundos para iniciar la conexión de voz; cierre inmediato al recibir el evento de desconexión del navegador; y recuperación manual del feedback. No se reconecta la llamada ni se reutiliza su token. La reserva global puede permanecer activa hasta su expiración aunque el micrófono ya esté apagado.
+
+Las solicitudes del navegador tienen un límite de setenta segundos, superior al máximo de sesenta segundos de las operaciones del servidor. No se reintentan automáticamente las mutaciones: una respuesta perdida puede corresponder a una operación ya realizada. Ante errores de preparación se ofrece revisar el historial y explorar el ejemplo. Los mensajes distinguen cupo personal, cupo compartido, cuota del proveedor y otra llamada activa. No se modificaron límites ni migraciones.
+
+Si la llamada termina sin internet, la transcripción queda solo en memoria de esa pestaña hasta enviarla. Al recuperar internet el usuario debe pulsar «Reintentar feedback» o «Guardar transcripción», según la evidencia disponible. Se avisa antes de cerrar o recargar mientras hay respuestas pendientes, sujeto al comportamiento del navegador. No hay almacenamiento local persistente de las respuestas ni garantía de recuperación tras abandonar la página. Un cierre sin evidencia suficiente guarda la transcripción disponible y muestra el mensaje correspondiente sin llamar al modelo de feedback.
+
+Se ajustaron controles que se distribuyen en varias filas, textos largos, campos móviles de dieciséis píxeles y objetivos táctiles de al menos cuarenta y cuatro píxeles en los controles principales de esta etapa. Estos cambios todavía requieren inspección visual en dispositivos reales.
+
+Comprobaciones del entorno: TypeScript correcto y 41 pruebas unitarias aprobadas mediante la configuración temporal ignorada. Las pruebas simulan voz y red, por lo que no consumen Gemini. Playwright quedó bloqueado con `spawn EPERM`; no se verificaron interacción ni diseño real en un navegador durante esta etapa. La comprobación de cuotas del servidor y de su reserva concurrente sigue pendiente en un proyecto aislado.
+
+Después de subir y desplegar esta etapa, comprobar manualmente:
+
+1. En móvil, abrir panel, formulario, sala y feedback. Probar anchos de 320, 390 y 768 píxeles y un título o competencia largos. Confirmar que no aparece desplazamiento horizontal ni quedan controles fuera de pantalla.
+2. Abrir una práctica lista y denegar el micrófono. Debe aparecer cómo habilitarlo y no debe emitirse un token de voz. Autorizar el permiso y volver a comenzar; denegar el micrófono no inicia una entrevista ni consume un token, aunque la preparación de la práctica sí gastó cupo previamente.
+3. Durante una llamada con alguna respuesta, desconectar internet. Comprobar que termina la llamada y desaparece el indicador de micrófono. Conservar la pestaña, recuperar internet y solicitar el feedback manualmente. Confirmar que la conversación no se reabre y que se guarda lo disponible. Si el navegador no detecta inmediatamente la desconexión, el cierre de WebSocket o el fallo HTTP puede notificarla después.
+4. Con una cuenta manteniendo una llamada, iniciar otra desde otra cuenta. La segunda debe explicar la reserva activa y liberar su micrófono. Reintentar después de que expire la reserva, sin asumir que cerrar una pestaña la libera inmediatamente.
+5. En otra práctica, alcanzar cinco minutos. La voz debe terminar, el micrófono apagarse y el feedback poder obtenerse. Esta prueba manual complementa los temporizadores simulados; no verifica por sí sola el rechazo del token por el proveedor.
+6. Al terminar las pruebas de voz, verificar la cuarta preparación personal y sexta global en un entorno aislado. Comprobar los mensajes de cupo y el acceso al ejemplo. La cuota del proveedor es independiente: su mensaje no promete un reinicio a las 00:00 UTC.
+
 ### Comprobaciones reportadas por el propietario el 20 de diciembre de 2026
 
 El propietario confirmó `typecheck`, tests y build correctos en su terminal y un deployment accesible en Vercel. Probó acceso con tres cuentas Google desde dispositivos diferentes, historiales separados, redirección a login al abrir contenido privado en incógnito, rechazo al abrir una práctica desde otro navegador sin acceso, eliminación seguida de «No encontramos esa práctica» y aviso de conexión interrumpida al desconectar la red.

@@ -24,13 +24,14 @@ export async function POST(
     if (!hasEnoughEvidence(transcript)) {
       if (practice.status !== "live" && practice.status !== "interrupted")
         throw new ApiError("La entrevista no se ha iniciado.", 409);
-      await admin
+      const { error: saveError } = await admin
         .from("practices")
         .update({ status: "interrupted", transcript })
         .eq("id", id)
         .eq("user_id", user.id)
         .eq("feedback_status", "pending")
         .eq("feedback_attempts", 0);
+      if (saveError) throw saveError;
       throw new ApiError(
         "No hay suficiente transcripción para generar feedback. Puedes consultar el ejemplo.",
         422,

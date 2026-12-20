@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { clientRequest } from "@/lib/client-request";
 export function DeletePractice({ id }: { id: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -14,12 +15,9 @@ export function DeletePractice({ id }: { id: string }) {
     )
       return;
     setBusy(true);
+    setError("");
     try {
-      const response = await fetch(`/api/practices/${id}`, {
-        method: "DELETE",
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      await clientRequest(`/api/practices/${id}`, undefined, "DELETE");
       router.refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : "No se pudo eliminar.");

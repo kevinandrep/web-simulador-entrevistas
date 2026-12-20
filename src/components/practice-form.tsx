@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { clientRequest } from "@/lib/client-request";
 import {
   ArrowRight,
   Check,
@@ -47,13 +49,12 @@ export function PracticeForm() {
     setError("");
     setBusy(true);
     try {
-      const response = await fetch("/api/practices", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobText, skills, level, consent }),
+      const data = await clientRequest<{ id: string }>("/api/practices", {
+        jobText,
+        skills,
+        level,
+        consent,
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
       router.push(`/practice/${data.id}`);
     } catch (error) {
       setError(
@@ -65,7 +66,7 @@ export function PracticeForm() {
     }
   }
   return (
-    <form onSubmit={submit} className="prepare-layout">
+    <form onSubmit={submit} className="prepare-layout" aria-busy={busy}>
       <div className="form-sections">
         <section className="form-section">
           <div className="form-section-title">
@@ -186,9 +187,13 @@ export function PracticeForm() {
             </span>
           </label>
           {error && (
-            <p role="alert" className="error-message">
-              {error}
-            </p>
+            <div role="alert" className="error-message">
+              <p>{error}</p>
+              <div className="recovery-actions">
+                <Link href="/dashboard">Ver mis prácticas</Link>
+                <Link href="/example">Explorar el ejemplo sin IA</Link>
+              </div>
+            </div>
           )}
           <button
             className="button primary"
