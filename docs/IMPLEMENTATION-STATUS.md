@@ -1,5 +1,13 @@
 # Estado de implementación y comprobaciones
 
+## Presentación y temas: 21 de diciembre de 2026
+
+Se preparó el README con demo, funciones, stack y galería; un banner promocional generado con `imagegen` en PNG y WebP; y un script reproducible de capturas de páginas públicas, sin cuenta ni llamadas de IA. Los recursos, dimensiones y prompt se documentan en `PORTFOLIO-ASSETS.md`. Las imágenes de la galería son capturas reales tomadas por el propietario mediante `pnpm portfolio:capture`.
+
+Se añadió un selector de tema claro/oscuro con preferencia inicial del dispositivo y selección manual en localStorage. El script de arranque aplica el tema antes de pintar y funciona aunque el navegador bloquee el almacenamiento. Los colores de pantallas y estados se centralizaron en variables CSS. El footer compartido acredita a `@kevinandrep` con icono de GitHub y enlace a su perfil.
+
+TypeScript y 47 pruebas unitarias terminaron correctamente. Se comprobaron dieciséis combinaciones de contraste de texto y fondo, ocho por tema, con relaciones superiores a 4,5:1; esto no constituye una auditoría completa de accesibilidad. El build compiló y su fase posterior quedó bloqueada aquí con `spawn EPERM`. Chromium también fue bloqueado por el entorno. El propietario ejecutó el script local y generó las siete imágenes. El informe final, verificado desde el workspace, registra cero errores de JavaScript, cero solicitudes de IA y ningún desbordamiento en inicio, ejemplo, login y privacidad a 320, 390 y 768 píxeles en ambos temas. El script también comprobó persistencia tras recargar y el enlace de crédito. El informe temporal `.cache/portfolio-capture-report.json` permanece fuera de Git; no sustituye las pruebas con cuentas reales ni verifica las pantallas privadas. No se modificaron cuotas, migraciones ni servicios externos.
+
 ## Mejoras de experiencia: 20 de diciembre de 2026
 
 Se implementaron mensajes recuperables de micrófono y solicitudes, cierre de llamadas al perder conexión, un límite de veinte segundos para completar la conexión y recuperación manual del feedback desde la misma pestaña. Se mantienen cuotas, modelos, esquema y token de un solo uso. Se ajustaron controles y textos para pantallas pequeñas. Los escenarios y límites de recuperación están documentados en `VALIDATION.md`.

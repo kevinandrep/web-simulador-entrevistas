@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AudioLines, ArrowUpRight } from "lucide-react";
 import { getOptionalSession } from "@/lib/session";
+import { ThemeToggle } from "./theme-toggle";
 
 export async function Header({ signedIn }: { signedIn?: boolean }) {
   const authenticated = signedIn ?? Boolean(await getOptionalSession());
@@ -13,6 +14,7 @@ export async function Header({ signedIn }: { signedIn?: boolean }) {
         ensayo<span className="brand-dot">.</span>
       </Link>
       <nav aria-label="Navegación principal">
+        <ThemeToggle />
         <Link href="/example" className="nav-example">
           Ver un ejemplo
         </Link>

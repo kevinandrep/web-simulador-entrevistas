@@ -220,13 +220,6 @@ export default function Home() {
           </Link>
         </section>
       </main>
-      <footer className="site-footer shell">
-        <Link href="/" className="footer-brand">
-          ensayo.
-        </Link>
-        <p>Hecho para practicar, no para ponerte una nota.</p>
-        <Link href="/privacy">Privacidad y límites</Link>
-      </footer>
     </>
   );
 }
